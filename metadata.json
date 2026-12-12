@@ -1,0 +1,6 @@
+{
+  "name": "Salam",
+  "description": "Mekdep okuwçylary üçin internetsiz göni habarlaşma programmasy",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

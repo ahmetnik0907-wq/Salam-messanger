@@ -1,0 +1,75 @@
+<resources>
+    <string name="app_name">Salam</string>
+
+    <!-- Navigation & Screen Titles -->
+    <string name="tab_chats">Söhbetler</string>
+    <string name="tab_groups">Toparlar</string>
+    <string name="tab_settings">Sazlamalar</string>
+    <string name="nearby_people">Ýakyndaky adamlar</string>
+
+    <!-- Onboarding & Profile -->
+    <string name="onboarding_subtitle">Mekdepde internetsiz, mugt we göni aragatnaşyk</string>
+    <string name="enter_your_name">Adyňyzy giriziň</string>
+    <string name="pick_avatar_color">Profil reňkini saýlaň</string>
+    <string name="continue_btn">Dowam et</string>
+    <string name="name_required_error">Adyňyzy giriziň</string>
+    <string name="save">Ýatda sakla</string>
+    <string name="your_id">Siziň belgiňiz</string>
+    <string name="profile_updated">Maglumatlar ýatda saklandy</string>
+
+    <!-- Chat & Messaging -->
+    <string name="type_message">Habar ýazyň...</string>
+    <string name="send">Ugrat</string>
+    <string name="sent">Ugradyldy</string>
+    <string name="delivered">Gowşuryldy</string>
+    <string name="queued">Nobatda</string>
+    <string name="new_message">Täze habar</string>
+    <string name="no_messages_yet">Ilkinji habary ugradyň!</string>
+    <string name="offline_queue_hint">Birikmedi — ýakyna gelende awtomatiki ugradylar</string>
+    <string name="mesh_relayed">Tor arkaly geçirildi</string>
+
+    <!-- Connection Status -->
+    <string name="connected">Birikdi</string>
+    <string name="disconnected">Birikmedi</string>
+    <string name="searching">Gözlenýär...</string>
+    <string name="connecting">Birikdirilýär...</string>
+    <string name="active_mesh_peers">%1$d telefon birikdi</string>
+    <string name="restart_discovery">Täzeden gözle</string>
+
+    <!-- Groups -->
+    <string name="create_group">Topar döret</string>
+    <string name="group_name">Toparyň ady</string>
+    <string name="select_members">Agzalary saýlaň</string>
+    <string name="group_name_required">Toparyň adyny giriziň</string>
+    <string name="select_at_least_one_member">Iň az bir agza saýlaň</string>
+    <string name="members_count">%1$d agza</string>
+    <string name="cancel">Ýatyr</string>
+    <string name="create">Döret</string>
+    <string name="no_members_available">Entek hiç kim tapylmady. Ilki ýakyndaky adamlary gözläň.</string>
+
+    <!-- Empty States & Actions -->
+    <string name="no_chats_title">Entek söhbet ýok</string>
+    <string name="no_chats_desc">Söhbet başlamak üçin ýakyndaky adamlary gözläň</string>
+    <string name="no_groups_title">Entek topar ýok</string>
+    <string name="no_groups_desc">Synpdaşlaryňyz bilen topar dörediň</string>
+    <string name="no_nearby_title">Ýakynda hiç kim tapylmady</string>
+    <string name="no_nearby_desc">Beýleki telefonlarda Salam programmasynyň açykdygyna göz ýetiriň</string>
+    <string name="find_nearby">Ýakyndakylary tap</string>
+    <string name="peer_tap_to_chat">Söhbet açmak üçin basyň</string>
+    <string name="back">Yza</string>
+
+    <!-- Permissions -->
+    <string name="grant_permission">Rugsat beriň</string>
+    <string name="permission_rationale">Salam internetsiz işlemek üçin Bluetooth we Wi-Fi rugsadyny talap edýär</string>
+
+    <!-- Settings & Theme -->
+    <string name="theme">Tema</string>
+    <string name="theme_light">Ýagty</string>
+    <string name="theme_dark">Garaňky</string>
+
+    <!-- Notifications & Foreground Service -->
+    <string name="service_notification_title">Salam işjeň</string>
+    <string name="service_notification_text">Ýakyndaky tanyşlar bilen göni baglanyşyk açyk</string>
+    <string name="notification_channel_messages">Täze habarlar</string>
+    <string name="notification_channel_service">Ýakyndaky baglanyşyk</string>
+</resources>
