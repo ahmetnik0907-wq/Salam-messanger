@@ -21,6 +21,100 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Align dependency versions with public Maven repositories
+        run: |
+          python3 - <<'PY'
+          import re
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          GOOGLE = "https://dl.google.com/dl/android/maven2"
+          CENTRAL = "https://repo1.maven.org/maven2"
+
+          def fetch_versions(repo_url, group, artifact):
+              path = group.replace(".", "/") + "/" + artifact + "/maven-metadata.xml"
+              url = f"{repo_url}/{path}"
+              try:
+                  with urllib.request.urlopen(url, timeout=15) as resp:
+                      root = ET.fromstring(resp.read())
+                  return [v.text.strip() for v in root.findall("./versioning/versions/version") if v.text]
+              except Exception as e:
+                  print(f"Warn: failed fetching {url}: {e}")
+                  return []
+
+          def pick_version(versions, current, prefix=None):
+              if current in versions:
+                  return current
+              stable = [v for v in versions if re.fullmatch(r"\d+\.\d+\.\d+", v)]
+              if prefix:
+                  prefixed = [v for v in versions if v.startswith(prefix + "-") and re.fullmatch(r"\d+\.\d+\.\d+-\d+\.\d+\.\d+", v)]
+                  if prefixed:
+                      return prefixed[-1]
+              return stable[-1] if stable else current
+
+          toml_path = Path("gradle/libs.versions.toml")
+          text = toml_path.read_text(encoding="utf-8")
+
+          def get_val(key):
+              m = re.search(rf'^{key}\s*=\s*"([^"]+)"', text, re.MULTILINE)
+              return m.group(1) if m else None
+
+          def set_val(key, new_val):
+              nonlocal text
+              text = re.sub(rf'^({key}\s*=\s*)"[^"]+"', rf'\1"{new_val}"', text, flags=re.MULTILINE)
+
+          agp_cur = get_val("agp")
+          agp_vers = fetch_versions(GOOGLE, "com.android.tools.build", "gradle")
+          agp_new = pick_version(agp_vers, agp_cur)
+          if agp_new != agp_cur:
+              print(f"agp: {agp_cur} -> {agp_new}")
+              set_val("agp", agp_new)
+
+          kt_cur = get_val("kotlin")
+          kt_vers = fetch_versions(CENTRAL, "org.jetbrains.kotlin", "compose-compiler-gradle-plugin")
+          kt_new = pick_version(kt_vers, kt_cur)
+          if kt_new != kt_cur:
+              print(f"kotlin: {kt_cur} -> {kt_new}")
+              set_val("kotlin", kt_new)
+
+          ksp_cur = get_val("googleDevtoolsKsp")
+          ksp_vers = fetch_versions(CENTRAL, "com.google.devtools.ksp", "com.google.devtools.ksp.gradle.plugin")
+          ksp_new = pick_version(ksp_vers, ksp_cur, prefix=kt_new)
+          if ksp_new != ksp_cur:
+              print(f"googleDevtoolsKsp: {ksp_cur} -> {ksp_new}")
+              set_val("googleDevtoolsKsp", ksp_new)
+
+          gs_cur = get_val("googleServices")
+          gs_vers = fetch_versions(GOOGLE, "com.google.gms", "google-services")
+          gs_new = pick_version(gs_vers, gs_cur)
+          if gs_new != gs_cur:
+              print(f"googleServices: {gs_cur} -> {gs_new}")
+              set_val("googleServices", gs_new)
+
+          core_cur = get_val("coreKtx")
+          core_vers = fetch_versions(GOOGLE, "androidx.core", "core-ktx")
+          core_new = pick_version(core_vers, core_cur)
+          if core_new != core_cur:
+              print(f"coreKtx: {core_cur} -> {core_new}")
+              set_val("coreKtx", core_new)
+
+          nearby_cur = get_val("playServicesNearby")
+          nearby_vers = fetch_versions(GOOGLE, "com.google.android.gms", "play-services-nearby")
+          nearby_new = pick_version(nearby_vers, nearby_cur)
+          if nearby_new != nearby_cur:
+              print(f"playServicesNearby: {nearby_cur} -> {nearby_new}")
+              set_val("playServicesNearby", nearby_new)
+
+          toml_path.write_text(text, encoding="utf-8")
+
+          if agp_new and not agp_new.startswith("9."):
+              app_gradle = Path("app/build.gradle.kts")
+              ag_text = app_gradle.read_text(encoding="utf-8")
+              ag_text = re.sub(r"compileSdk\s*\{[^}]*\{[^}]*\}[^}]*\}", "compileSdk = 35", ag_text)
+              app_gradle.write_text(ag_text, encoding="utf-8")
+          PY
+
       - name: Prepare debug keystore
         run: |
           if [ -f debug.keystore.base64 ]; then
@@ -42,7 +136,7 @@ jobs:
           fi
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon
+        run: ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
