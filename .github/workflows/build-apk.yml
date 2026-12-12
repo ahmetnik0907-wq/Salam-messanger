@@ -53,66 +53,67 @@ jobs:
                       return prefixed[-1]
               return stable[-1] if stable else current
 
-          toml_path = Path("gradle/libs.versions.toml")
-          text = toml_path.read_text(encoding="utf-8")
-
-          def get_val(key):
+          def get_val(text, key):
               m = re.search(rf'^{key}\s*=\s*"([^"]+)"', text, re.MULTILINE)
               return m.group(1) if m else None
 
-          def set_val(key, new_val):
-              nonlocal text
-              text = re.sub(rf'^({key}\s*=\s*)"[^"]+"', rf'\1"{new_val}"', text, flags=re.MULTILINE)
+          def set_val(text, key, new_val):
+              return re.sub(rf'^({key}\s*=\s*)"[^"]+"', rf'\1"{new_val}"', text, flags=re.MULTILINE)
 
-          agp_cur = get_val("agp")
-          agp_vers = fetch_versions(GOOGLE, "com.android.tools.build", "gradle")
-          agp_new = pick_version(agp_vers, agp_cur)
-          if agp_new != agp_cur:
-              print(f"agp: {agp_cur} -> {agp_new}")
-              set_val("agp", agp_new)
+          def main():
+              toml_path = Path("gradle/libs.versions.toml")
+              text = toml_path.read_text(encoding="utf-8")
 
-          kt_cur = get_val("kotlin")
-          kt_vers = fetch_versions(CENTRAL, "org.jetbrains.kotlin", "compose-compiler-gradle-plugin")
-          kt_new = pick_version(kt_vers, kt_cur)
-          if kt_new != kt_cur:
-              print(f"kotlin: {kt_cur} -> {kt_new}")
-              set_val("kotlin", kt_new)
+              checks = [
+                  ("agp", GOOGLE, "com.android.tools.build", "gradle", None),
+                  ("kotlin", CENTRAL, "org.jetbrains.kotlin", "compose-compiler-gradle-plugin", None),
+              ]
 
-          ksp_cur = get_val("googleDevtoolsKsp")
-          ksp_vers = fetch_versions(CENTRAL, "com.google.devtools.ksp", "com.google.devtools.ksp.gradle.plugin")
-          ksp_new = pick_version(ksp_vers, ksp_cur, prefix=kt_new)
-          if ksp_new != ksp_cur:
-              print(f"googleDevtoolsKsp: {ksp_cur} -> {ksp_new}")
-              set_val("googleDevtoolsKsp", ksp_new)
+              resolved = {}
+              for key, repo, grp, art, pref in checks:
+                  cur = get_val(text, key)
+                  vers = fetch_versions(repo, grp, art)
+                  new = pick_version(vers, cur, pref)
+                  resolved[key] = new
+                  if new != cur:
+                      print(f"{key}: {cur} -> {new}")
+                      text = set_val(text, key, new)
 
-          gs_cur = get_val("googleServices")
-          gs_vers = fetch_versions(GOOGLE, "com.google.gms", "google-services")
-          gs_new = pick_version(gs_vers, gs_cur)
-          if gs_new != gs_cur:
-              print(f"googleServices: {gs_cur} -> {gs_new}")
-              set_val("googleServices", gs_new)
+              more_checks = [
+                  ("googleDevtoolsKsp", CENTRAL, "com.google.devtools.ksp", "com.google.devtools.ksp.gradle.plugin", resolved.get("kotlin")),
+                  ("googleServices", GOOGLE, "com.google.gms", "google-services", None),
+                  ("coreKtx", GOOGLE, "androidx.core", "core-ktx", None),
+                  ("activityCompose", GOOGLE, "androidx.activity", "activity-compose", None),
+                  ("navigationCompose", GOOGLE, "androidx.navigation", "navigation-compose", None),
+                  ("datastorePreferences", GOOGLE, "androidx.datastore", "datastore-preferences", None),
+                  ("playServicesNearby", GOOGLE, "com.google.android.gms", "play-services-nearby", None),
+              ]
+              for key, repo, grp, art, pref in more_checks:
+                  cur = get_val(text, key)
+                  vers = fetch_versions(repo, grp, art)
+                  new = pick_version(vers, cur, pref)
+                  if new != cur:
+                      print(f"{key}: {cur} -> {new}")
+                      text = set_val(text, key, new)
 
-          core_cur = get_val("coreKtx")
-          core_vers = fetch_versions(GOOGLE, "androidx.core", "core-ktx")
-          core_new = pick_version(core_vers, core_cur)
-          if core_new != core_cur:
-              print(f"coreKtx: {core_cur} -> {core_new}")
-              set_val("coreKtx", core_new)
+              room_cur = get_val(text, "roomRuntime")
+              room_vers = fetch_versions(GOOGLE, "androidx.room", "room-runtime")
+              room_new = pick_version(room_vers, room_cur)
+              if room_new != room_cur:
+                  print(f"room: {room_cur} -> {room_new}")
+                  for rk in ("roomRuntime", "roomKtx", "roomCompiler"):
+                      text = set_val(text, rk, room_new)
 
-          nearby_cur = get_val("playServicesNearby")
-          nearby_vers = fetch_versions(GOOGLE, "com.google.android.gms", "play-services-nearby")
-          nearby_new = pick_version(nearby_vers, nearby_cur)
-          if nearby_new != nearby_cur:
-              print(f"playServicesNearby: {nearby_cur} -> {nearby_new}")
-              set_val("playServicesNearby", nearby_new)
+              toml_path.write_text(text, encoding="utf-8")
 
-          toml_path.write_text(text, encoding="utf-8")
+              agp_new = resolved.get("agp") or ""
+              if agp_new and not agp_new.startswith("9."):
+                  app_gradle = Path("app/build.gradle.kts")
+                  ag_text = app_gradle.read_text(encoding="utf-8")
+                  ag_text = re.sub(r"compileSdk\s*\{[^}]*\{[^}]*\}[^}]*\}", "compileSdk = 35", ag_text)
+                  app_gradle.write_text(ag_text, encoding="utf-8")
 
-          if agp_new and not agp_new.startswith("9."):
-              app_gradle = Path("app/build.gradle.kts")
-              ag_text = app_gradle.read_text(encoding="utf-8")
-              ag_text = re.sub(r"compileSdk\s*\{[^}]*\{[^}]*\}[^}]*\}", "compileSdk = 35", ag_text)
-              app_gradle.write_text(ag_text, encoding="utf-8")
+          main()
           PY
 
       - name: Prepare debug keystore
